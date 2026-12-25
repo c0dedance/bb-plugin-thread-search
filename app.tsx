@@ -27,7 +27,7 @@ export default definePluginApp((app) => {
     kind: "action",
     id: "open-search",
     label: "Natural language thread search",
-    icon: "Sparkles",
+    icon: "Search",
     onActivate: () => {
       overlayStore.toggle();
     },

@@ -33,6 +33,25 @@ import { isImeComposing } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { overlayStore } from "./overlay-store";
 
+function SparklesGlyph({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+      <path d="M20 3v4" />
+      <path d="M22 5h-4" />
+    </svg>
+  );
+}
+
 function formatRelativeTime(timestampMs: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - timestampMs) / 1000));
   if (diffSec < 60) return "刚刚";
@@ -349,7 +368,7 @@ export function SearchSpotlightOverlay() {
     >
       <DialogContent
         hideCloseButton
-        className="top-[12%] max-w-2xl translate-y-0 gap-0 overflow-hidden border-border bg-background p-0 shadow-xl sm:rounded-xl"
+        className="top-[12%] max-w-2xl translate-y-0 gap-0 overflow-hidden border-border bg-popover p-0 text-popover-foreground shadow-xl sm:rounded-xl"
       >
         <DialogTitle className="sr-only">自然语言会话检索</DialogTitle>
         <DialogDescription className="sr-only">
@@ -357,24 +376,39 @@ export function SearchSpotlightOverlay() {
         </DialogDescription>
 
         {/* Top Spotlight Search Input */}
-        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
-          <Icon
-            name={aiLoading ? "Loader2" : isAiCompletedForQuery ? "Sparkles" : "Search"}
-            className={cn(
-              "size-4 shrink-0 text-muted-foreground",
-              aiLoading && "animate-spin text-foreground",
-              isAiCompletedForQuery && "text-foreground",
-            )}
-          />
+        <div className="flex items-center gap-2.5 border-b border-border px-4 py-2.5">
+          {aiLoading ? (
+            <Icon
+              name="Loading"
+              className="size-4 shrink-0 animate-spin text-foreground"
+            />
+          ) : isAiCompletedForQuery ? (
+            <SparklesGlyph className="size-4 shrink-0 text-foreground" />
+          ) : (
+            <Icon
+              name="Search"
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+          )}
           <input
             ref={inputRef}
-            type="text"
+            type="search"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="thread-search-listbox"
+            aria-autocomplete="list"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="用自然语言找会话，例如：上周排查登录报错的那个对话…"
             aria-label="自然语言搜索会话"
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+            style={{
+              backgroundColor: "transparent",
+              border: "none",
+              boxShadow: "none",
+              outline: "none",
+            }}
+            className="h-9 min-w-0 flex-1 appearance-none bg-transparent px-0 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
           />
           {hasQuery ? (
             <button
@@ -398,10 +432,11 @@ export function SearchSpotlightOverlay() {
             onClick={() => void runAiSearch()}
             className="h-7 shrink-0 gap-1.5 px-2.5 text-xs"
           >
-            <Icon
-              name={aiLoading ? "Loader2" : "Sparkles"}
-              className={cn("size-3.5", aiLoading && "animate-spin")}
-            />
+            {aiLoading ? (
+              <Icon name="Loading" className="size-3.5 animate-spin" />
+            ) : (
+              <SparklesGlyph className="size-3.5" />
+            )}
             {aiLoading
               ? "AI 筛选中…"
               : isAiCompletedForQuery
@@ -411,7 +446,7 @@ export function SearchSpotlightOverlay() {
         </div>
 
         {/* Filter & Status Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <select
               aria-label="按项目筛选"
@@ -419,7 +454,7 @@ export function SearchSpotlightOverlay() {
               onChange={(e) =>
                 setProjectFilter(e.target.value === "" ? null : e.target.value)
               }
-              className="h-6 max-w-[180px] rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-6 max-w-[180px] rounded-md border border-border bg-transparent px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             >
               <option value="">
                 全部项目 ({indexStatus?.totalThreads ?? 0})
@@ -436,7 +471,7 @@ export function SearchSpotlightOverlay() {
               <button
                 type="button"
                 onClick={() => setProjectFilter(currentProjectSummary.id)}
-                className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-transparent px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <Icon name="Folder" className="size-3" />
                 仅看 {currentProjectSummary.name}
@@ -449,7 +484,7 @@ export function SearchSpotlightOverlay() {
               className={cn(
                 "inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs transition-colors",
                 includeArchived
-                  ? "border-border bg-background text-foreground"
+                  ? "border-border bg-secondary text-foreground"
                   : "border-transparent bg-transparent text-muted-foreground hover:bg-muted",
               )}
             >
@@ -487,7 +522,7 @@ export function SearchSpotlightOverlay() {
               className="rounded p-1 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
             >
               <Icon
-                name="RefreshCw"
+                name="RotateCcw"
                 className={cn("size-3.5", syncing && "animate-spin")}
               />
             </button>
@@ -497,7 +532,7 @@ export function SearchSpotlightOverlay() {
         {/* AI Running / Fallback / Error Banners */}
         {aiLoading ? (
           <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
-            <Icon name="Sparkles" className="size-3.5 animate-pulse text-foreground" />
+            <SparklesGlyph className="size-3.5 animate-pulse text-foreground" />
             <span>
               正在通过 BB 内置 AI 理解语义并筛选历史会话（下方本地命中结果可直接点击打开）…
             </span>
@@ -545,9 +580,9 @@ export function SearchSpotlightOverlay() {
                       setQuery(example);
                       void runAiSearch(example);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-transparent px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    <Icon name="Sparkles" className="size-3 shrink-0" />
+                    <SparklesGlyph className="size-3 shrink-0" />
                     <span className="truncate">{example}</span>
                   </button>
                 ))}
@@ -577,7 +612,7 @@ export function SearchSpotlightOverlay() {
           {results.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
               <Icon
-                name={localLoading || syncing ? "Loader2" : "Search"}
+                name={localLoading || syncing ? "Loading" : "Search"}
                 className={cn(
                   "size-6 text-muted-foreground/70",
                   (localLoading || syncing) && "animate-spin",
@@ -606,7 +641,7 @@ export function SearchSpotlightOverlay() {
                       className="mt-1 gap-1.5"
                       onClick={() => void runAiSearch()}
                     >
-                      <Icon name="Sparkles" className="size-3.5" />
+                      <SparklesGlyph className="size-3.5" />
                       立即用 BB AI 语义检索
                     </Button>
                   ) : null}
@@ -618,7 +653,12 @@ export function SearchSpotlightOverlay() {
               )}
             </div>
           ) : (
-            <div role="listbox" aria-label="匹配会话列表" className="space-y-1">
+            <div
+              id="thread-search-listbox"
+              role="listbox"
+              aria-label="匹配会话列表"
+              className="space-y-1"
+            >
               {results.map((item, idx) => {
                 const isSelected = idx === selectedIndex;
                 return (
@@ -656,10 +696,7 @@ export function SearchSpotlightOverlay() {
 
                         {item.reason ? (
                           <div className="mt-1 flex items-start gap-1.5 text-xs text-foreground/90">
-                            <Icon
-                              name="Sparkles"
-                              className="mt-0.5 size-3 shrink-0 text-muted-foreground"
-                            />
+                            <SparklesGlyph className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
                             <span className="line-clamp-2">{item.reason}</span>
                           </div>
                         ) : null}
@@ -697,7 +734,7 @@ export function SearchSpotlightOverlay() {
                             }}
                             className="inline-flex h-6 items-center gap-1 rounded border border-border bg-background px-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                           >
-                            <Icon name="Columns" className="size-3" />
+                            <Icon name="Columns2" className="size-3" />
                             分屏
                           </button>
                         </div>
@@ -711,7 +748,7 @@ export function SearchSpotlightOverlay() {
         </div>
 
         {/* Footer Keycap Hints */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 py-2 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-foreground">

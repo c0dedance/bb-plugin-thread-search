@@ -83,7 +83,7 @@ export function SettingsPanel() {
             size="sm"
             onClick={() => overlayStore.open()}
           >
-            <Icon name="Sparkles" className="size-3.5" />
+            <Icon name="Search" className="size-3.5" />
             打开搜索浮窗
             {shortcut ? (
               <kbd className="ml-1 rounded border border-border bg-muted px-1 text-[10px] font-mono text-muted-foreground">
@@ -99,7 +99,7 @@ export function SettingsPanel() {
             onClick={() => void runSync(false)}
           >
             <Icon
-              name="RefreshCw"
+              name="RotateCcw"
               className={cn("size-3.5", busy && "animate-spin")}
             />
             增量同步
